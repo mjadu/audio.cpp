@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: "Comma-separated audio.cpp model targets to compile. SoulX FlashHead Lite is the default."
+        description: "Comma-separated audio.cpp model targets to compile. Includes every family served by the llama-swap audio group plus SoulX FlashHead."
         type: string
         required: true
-        default: soulx_flashhead
+        default: soulx_flashhead,breeze_tts,index_tts2,pocket_tts,chatterbox,fish_audio,voxcpm2,omnivoice,inflect_v2,moss_tts_nano,nemotron_asr,qwen3_asr,owsm,lfm3_audio
 
 permissions:
   contents: read
@@ -151,7 +151,7 @@ jobs:
             "-DAUDIOCPP_MODEL_SET=custom",
             "-DAUDIOCPP_MODELS=$env:MODELS",
             "-DAUDIOCPP_DEPLOYMENT_BUILD=ON",
-            "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=OFF",
+            "-DAUDIOCPP_BUILD_NATIVE_MODEL_MANAGER=ON",
             "-DAUDIOCPP_VERSION=main-$env:GITHUB_SHA"
           )
 
@@ -161,6 +161,9 @@ jobs:
           $cache = Get-Content "build\CMakeCache.txt" -Raw
           if ($cache -notmatch 'GGML_CUDA_CUDNN_CONV3D:BOOL=ON') {
             throw "CMake did not enable GGML_CUDA_CUDNN_CONV3D."
+          }
+          if ($cache -notmatch 'AUDIOCPP_BUILD_NATIVE_MODEL_MANAGER:BOOL=ON') {
+            throw "CMake did not enable AUDIOCPP_BUILD_NATIVE_MODEL_MANAGER; a ui_management config would abort the server at startup."
           }
 
           # Keep parallelism conservative on the hosted Windows runner.
